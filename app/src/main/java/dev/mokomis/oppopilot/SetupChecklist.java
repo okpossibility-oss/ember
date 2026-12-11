@@ -55,12 +55,16 @@ final class SetupChecklist {
         new Requirement(
             "setup.device",
             true,
-            "Supported tablet",
-            "Ember's fixes target one exact tablet and firmware; on anything else they could do"
-                + " harm, so they refuse to run.",
-            "For now Ember only supports the OPPO Pad Mini (OPD2515) on "
-                + Firmware.SUPPORTED_TEXT
-                + ". Other ColorOS versions haven't been tested.",
+            I18n.t("Supported tablet", "机型与系统兼容"),
+            I18n.t(
+                "Ember's fixes target one exact tablet and firmware; on anything else they could do"
+                    + " harm, so they refuse to run.",
+                "Ember 仅针对特定机型与固件调校，在不兼容设备上运行可能导致异常，因此会主动拦截。"),
+            I18n.t(
+                "For now Ember only supports the OPPO Pad Mini (OPD2515) on "
+                    + Firmware.SUPPORTED_TEXT
+                    + ". Other ColorOS versions haven't been tested.",
+                "当前 Ember 仅支持运行 " + Firmware.SUPPORTED_TEXT + " 的 OPPO Pad Mini（OPD2515），其他 ColorOS 版本尚未测试。"),
             null,
             null,
             null,
@@ -73,59 +77,97 @@ final class SetupChecklist {
               if (!Firmware.MODEL.equals(Build.MODEL)
                   || !Firmware.supportedSdk(Build.VERSION.SDK_INT))
                 return CheckResult.missing(
-                    "This is " + Build.MANUFACTURER + " " + Build.MODEL + " on " + os + ".");
+                    I18n.t(
+                        "This is " + Build.MANUFACTURER + " " + Build.MODEL + " on " + os + ".",
+                        "当前设备为 " + Build.MANUFACTURER + " " + Build.MODEL + "（" + os + "）。"));
               // Same rule as Shell.guard(), which makes every root operation refuse to run.
               if (rom.isEmpty())
                 return CheckResult.missing(
-                    "OPPO Pad Mini (OPD2515) on " + os + ", but it doesn't report a ColorOS"
-                        + " version. Ember only supports "
-                        + Firmware.SUPPORTED_TEXT
-                        + " for now.");
+                    I18n.t(
+                        "OPPO Pad Mini (OPD2515) on "
+                            + os
+                            + ", but it doesn't report a ColorOS version. Ember only supports "
+                            + Firmware.SUPPORTED_TEXT
+                            + " for now.",
+                        "OPPO Pad Mini（OPD2515，"
+                            + os
+                            + "），但未读取到 ColorOS 版本号。当前仅支持 "
+                            + Firmware.SUPPORTED_TEXT
+                            + "。"));
               if (!Firmware.supported(Build.VERSION.SDK_INT, rom))
                 return CheckResult.missing(
-                    "This tablet runs "
-                        + os
-                        + ". Ember only supports "
-                        + Firmware.SUPPORTED_TEXT
-                        + " for now.");
-              return CheckResult.met("OPPO Pad Mini (OPD2515) on " + os + ".");
+                    I18n.t(
+                        "This tablet runs "
+                            + os
+                            + ". Ember only supports "
+                            + Firmware.SUPPORTED_TEXT
+                            + " for now.",
+                        "当前系统为 " + os + "，Ember 目前仅支持 " + Firmware.SUPPORTED_TEXT + "。"));
+              return CheckResult.met(
+                  I18n.t(
+                      "OPPO Pad Mini (OPD2515) on " + os + ".",
+                      "OPPO Pad Mini（OPD2515），" + os + "。"));
             }),
         new Requirement(
             "setup.build",
             false,
-            "Tested firmware build and kernel",
-            "Every fix runs on ColorOS 17. Only the custom Wi-Fi driver is tied to one build: its"
-                + " patch is matched to that build's driver. On another build Ember works out the"
-                + " patch from your own driver, and skips it if the driver's shape has changed.",
-            "This release was made on "
-                + Firmware.TESTED_BUILD
-                + " with kernel "
-                + Firmware.TESTED_KERNEL
-                + ".\n"
-                + "On another ColorOS 17 build everything else still runs; only the Wi-Fi driver is"
-                + " unverified. This item is informational, so you can proceed.",
+            I18n.t("Tested firmware build and kernel", "已验证的固件与内核版本"),
+            I18n.t(
+                "Every fix runs on ColorOS 17. Only the custom Wi-Fi driver is tied to one build:"
+                    + " its patch is matched to that build's driver. On another build Ember works"
+                    + " out the patch from your own driver, and skips it if the driver's shape has"
+                    + " changed.",
+                "所有常规修复项均适用于 ColorOS 17，只有自定义 Wi-Fi 驱动补丁与具体版本强相关。在其他 ColorOS 17 版本上，Ember 会自动基于本机驱动分析补丁位置，若结构变化则安全跳过。"),
+            I18n.t(
+                "This release was made on "
+                    + Firmware.TESTED_BUILD
+                    + " with kernel "
+                    + Firmware.TESTED_KERNEL
+                    + ".\n"
+                    + "On another ColorOS 17 build everything else still runs; only the Wi-Fi"
+                    + " driver is unverified. This item is informational, so you can proceed.",
+                "本版本在 "
+                    + Firmware.TESTED_BUILD
+                    + "（内核 "
+                    + Firmware.TESTED_KERNEL
+                    + "）上测试。\n"
+                    + "其他 ColorOS 17 版本仍可正常使用除 Wi-Fi 驱动外的全部功能。此项仅为提示，可直接继续。"),
             null,
             null,
             null,
             (c, root) -> {
               String build = Build.DISPLAY, kernel = System.getProperty("os.version", "");
               return Firmware.testedBuild(build, kernel)
-                  ? CheckResult.met(build + ", kernel " + kernel + ".")
+                  ? CheckResult.met(
+                      I18n.t(build + ", kernel " + kernel + ".", build + "，内核 " + kernel + "。"))
                   : CheckResult.unknown(
-                      "This tablet runs " + build + ", kernel " + kernel + ". Not the tested build;"
-                          + " only the custom Wi-Fi driver is affected.");
+                      I18n.t(
+                          "This tablet runs "
+                              + build
+                              + ", kernel "
+                              + kernel
+                              + ". Not the tested build; only the custom Wi-Fi driver is affected.",
+                          "当前为 "
+                              + build
+                              + "，内核 "
+                              + kernel
+                              + "（非原测试小版本，仅自定义 Wi-Fi 驱动补丁未验证）。"));
             }),
         new Requirement(
             "setup.manager",
             false,
-            "Kernel-level root manager",
-            "Ember needs root from a KernelSU-based manager: KernelSU, KernelSU Next, SukiSU Ultra,"
-                + " SukiSU Nova, BakaSU, YukiSU or FinaSU. No bootloader unlock is required — this"
-                + " tablet uses temporary (jailbreak) root.",
-            "If you don't have one, install a KernelSU-based manager and get temporary root with"
-                + " Shark-en (tap Download Shark-en).\n"
-                + "Then grant Ember root in the next step. The list checks again by itself.",
-            "Download Shark-en",
+            I18n.t("Kernel-level root manager", "内核级 Root 管理器"),
+            I18n.t(
+                "Ember needs root from a KernelSU-based manager: KernelSU, KernelSU Next, SukiSU"
+                    + " Ultra, SukiSU Nova, BakaSU, YukiSU or FinaSU. No bootloader unlock is"
+                    + " required — this tablet uses temporary (jailbreak) root.",
+                "Ember 需要来自 KernelSU 系管理器（KernelSU、KernelSU Next、SukiSU 等）的 Root 权限，支持持久 Root 或临时 Root。"),
+            I18n.t(
+                "If you don't have one, install a KernelSU-based manager and get temporary root"
+                    + " with Shark-en (tap Download Shark-en).\n"
+                    + "Then grant Ember root in the next step. The list checks again by itself.",
+                "若尚未安装，请安装 KernelSU 系管理器并获取 Root。\n然后在下一步中授予 Ember Root 权限，返回后列表会自动重新检测。"),
+            I18n.t("Download Shark-en", "下载 Shark-en"),
             "https://github.com/kpgc10kai/Shark-en",
             KERNELSU,
             (c, root) -> {
@@ -134,32 +176,47 @@ final class SetupChecklist {
               for (String pkg : MANAGERS) {
                 try {
                   android.content.pm.PackageInfo info = c.getPackageManager().getPackageInfo(pkg, 0);
-                  return CheckResult.met("Root manager installed: " + pkg + " " + info.versionName + ".");
+                  return CheckResult.met(
+                      I18n.t(
+                          "Root manager installed: " + pkg + " " + info.versionName + ".",
+                          "已安装 Root 管理器：" + pkg + " " + info.versionName + "。"));
                 } catch (android.content.pm.PackageManager.NameNotFoundException ignored) {
                 }
               }
               try {
                 String out = root.run("[ -e /data/adb/ksud ] && echo yes || echo no\n").trim();
                 return out.endsWith("yes")
-                    ? CheckResult.met("A KernelSU-based root manager is active.")
+                    ? CheckResult.met(
+                        I18n.t(
+                            "A KernelSU-based root manager is active.",
+                            "已检测到运行中的 KernelSU 系 Root 管理器。"))
                     : CheckResult.missing(
-                        "No KernelSU-based root manager found. Install one and temp-root with Shark-en.");
+                        I18n.t(
+                            "No KernelSU-based root manager found. Install one and temp-root with"
+                                + " Shark-en.",
+                            "未检测到 KernelSU 系 Root 管理器。"));
               } catch (Exception e) {
                 // Other forks aren't visible before root; the Root access check below is the gate.
                 return CheckResult.unknown(
-                    "Confirmed once you grant Ember root below. If you don't have a manager yet,"
-                        + " install one and temp-root with Shark-en.");
+                    I18n.t(
+                        "Confirmed once you grant Ember root below. If you don't have a manager"
+                            + " yet, install one and temp-root with Shark-en.",
+                        "在下方授予 Ember Root 权限后即可确认。"));
               }
             }),
         new Requirement(
             "setup.root",
             true,
-            "Root access for Ember",
-            "Every fix changes system files or settings that only root can touch. KernelSU hides"
-                + " root from apps until you allow them.",
-            "Tap Open KernelSU and go to Superuser.\n"
-                + "Find Ember in the list and turn it on.\n"
-                + "Come back to Ember. The list checks again by itself.",
+            I18n.t("Root access for Ember", "Ember 的 Root 授权"),
+            I18n.t(
+                "Every fix changes system files or settings that only root can touch. KernelSU"
+                    + " hides root from apps until you allow them.",
+                "各项修复需要修改系统配置或挂载文件，KernelSU 默认对应用隐藏 Root，需手动放行。"),
+            I18n.t(
+                "Tap Open KernelSU and go to Superuser.\n"
+                    + "Find Ember in the list and turn it on.\n"
+                    + "Come back to Ember. The list checks again by itself.",
+                "点击「打开 KernelSU」并进入「超级用户」。\n在列表中找到 Ember 并打开授权开关。\n返回 Ember，列表会自动重新检测。"),
             null,
             null,
             KERNELSU,
@@ -167,21 +224,30 @@ final class SetupChecklist {
               try {
                 String id = root.run(Shell.guard() + "id -u\n").trim();
                 return id.equals("0")
-                    ? CheckResult.met("Ember can run commands as root.")
-                    : CheckResult.missing("Root commands run as user " + id + ", not root.");
+                    ? CheckResult.met(
+                        I18n.t("Ember can run commands as root.", "Ember 已获得 Root 权限。"))
+                    : CheckResult.missing(
+                        I18n.t(
+                            "Root commands run as user " + id + ", not root.",
+                            "命令运行身份为 UID " + id + "，而非 Root。"));
               } catch (Exception e) {
-                return CheckResult.missing("Ember hasn't been given root access.");
+                return CheckResult.missing(
+                    I18n.t("Ember hasn't been given root access.", "尚未授予 Ember Root 权限。"));
               }
             }),
         new Requirement(
             "setup.kernelsu.active",
             true,
-            "KernelSU-based root provider",
-            "Ember's soft reboot, startup helpers and Wi-Fi configuration use KernelSU's own tool"
-                + " (ksud), so the root must come from KernelSU or a compatible fork — not Magisk,"
-                + " APatch or another solution.",
-            "Root this tablet with KernelSU or a compatible fork (KernelSU Next, SukiSU, and the"
-                + " like). Check the manager's home screen: it should say it's working.",
+            I18n.t("KernelSU-based root provider", "KernelSU 后端工具 (ksud)"),
+            I18n.t(
+                "Ember's soft reboot, startup helpers and Wi-Fi configuration use KernelSU's own"
+                    + " tool (ksud), so the root must come from KernelSU or a compatible fork —"
+                    + " not Magisk, APatch or another solution.",
+                "Ember 的软重启、开机脚本和 Wi-Fi 配置依赖 KernelSU 的 ksud 工具，因此需要 KernelSU 或其兼容分支（不支持 Magisk / APatch）。"),
+            I18n.t(
+                "Root this tablet with KernelSU or a compatible fork (KernelSU Next, SukiSU, and"
+                    + " the like). Check the manager's home screen: it should say it's working.",
+                "请使用 KernelSU 或兼容分支获取 Root，并确认管理器首页显示「工作中」。"),
             null,
             null,
             KERNELSU,
@@ -196,13 +262,19 @@ final class SetupChecklist {
                             + "if [ -e /data/adb/ksud ] || [ -x /data/adb/ksu/bin/ksud ]; then echo"
                             + " yes; else echo no; fi\n");
               } catch (Exception e) {
-                return CheckResult.unknown("Can't check until Ember has root access.");
+                return CheckResult.unknown(
+                    I18n.t("Can't check until Ember has root access.", "需先授予 Ember Root 权限后才能检查。"));
               }
               return out.trim().equals("yes")
-                  ? CheckResult.met("A KernelSU-based root provider is active.")
+                  ? CheckResult.met(
+                      I18n.t(
+                          "A KernelSU-based root provider is active.",
+                          "KernelSU 后端工具 (ksud) 正常运行。"))
                   : CheckResult.missing(
-                      "Root works, but KernelSU's tool (ksud) wasn't found — Ember needs KernelSU or"
-                          + " a compatible fork.");
+                      I18n.t(
+                          "Root works, but KernelSU's tool (ksud) wasn't found — Ember needs"
+                              + " KernelSU or a compatible fork.",
+                          "Root 可用，但未找到 ksud——Ember 需要 KernelSU 或其兼容分支。"));
             }));
   }
 
@@ -256,26 +328,47 @@ final class SetupChecklist {
     name.setTextSize(Views.TITLE);
     name.setTypeface(Views.medium());
     name.setTextColor(a.getColor(color.op_text));
-    brand.addView(name);
+    brand.addView(name, new LinearLayout.LayoutParams(0, -2, 1));
+    TextView lang = new TextView(a);
+    lang.setText(I18n.zh() ? "EN" : "中");
+    lang.setTextSize(13);
+    lang.setTypeface(Views.medium());
+    lang.setTextColor(a.getColor(color.op_text_secondary));
+    lang.setGravity(Gravity.CENTER);
+    lang.setOnClickListener(
+        v -> {
+          LanguagePreference.toggle(a);
+          a.recreate();
+        });
+    brand.addView(lang, new LinearLayout.LayoutParams(Views.dp(a, 48), Views.dp(a, 48)));
     LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-1, -2);
     bp.setMargins(0, 0, 0, Views.dp(a, 20));
     list.addView(brand, bp);
     Views.header(
         list,
-        "Before you start",
-        "Ember needs a few things in place before its fixes can work. This only looks; nothing on"
-            + " your tablet is changed.",
+        I18n.t("Before you start", "开始前检查"),
+        I18n.t(
+            "Ember needs a few things in place before its fixes can work. This only looks; nothing"
+                + " on your tablet is changed.",
+            "开始前先检查各项必要条件是否就绪。此页面仅为只读检测，不会修改平板上的任何内容。"),
         null);
 
     String group = "";
     LinearLayout card = null;
     for (Item item : items) {
-      String g = item.group == null ? "Required" : "Optional · for " + item.group;
+      String g =
+          item.group == null
+              ? I18n.t("Required", "必需项")
+              : I18n.t("Optional · for ", "可选项 · 用于 ") + item.group;
       if (!g.equals(group)) {
         group = g;
         Views.overline(list, g).setPadding(Views.dp(a, 4), Views.dp(a, 8), 0, Views.dp(a, 8));
         if (item.group != null)
-          Views.caption(list, "Only needed if you want to use " + item.group + ". You can skip it.")
+          Views.caption(
+                  list,
+                  I18n.t(
+                      "Only needed if you want to use " + item.group + ". You can skip it.",
+                      "仅在使用「" + item.group + "」功能时需要，不需要可直接跳过。"))
               .setPadding(Views.dp(a, 4), 0, 0, Views.dp(a, 8));
         card = Views.card(list);
         card.setPadding(Views.dp(a, 18), Views.dp(a, 6), Views.dp(a, 18), Views.dp(a, 6));
@@ -303,8 +396,8 @@ final class SetupChecklist {
     LinearLayout buttons = new LinearLayout(a);
     buttons.setOrientation(LinearLayout.HORIZONTAL);
     bar.addView(buttons);
-    again = Views.button(buttons, "Check again", this::check);
-    go = Views.primaryButton(buttons, "Proceed", this::proceed);
+    again = Views.button(buttons, I18n.t("Check again", "重新检查"), this::check);
+    go = Views.primaryButton(buttons, I18n.t("Proceed", "进入主页"), this::proceed);
     screen.addView(bar, new LinearLayout.LayoutParams(-1, -2));
     check();
     return screen;
@@ -321,7 +414,7 @@ final class SetupChecklist {
       item.result = null;
       render(item);
     }
-    summary.setText("Checking…");
+    summary.setText(I18n.t("Checking…", "正在检查…"));
     Context app = a;
     worker.execute(
         () -> {
@@ -365,11 +458,17 @@ final class SetupChecklist {
       } else if (!met) optionalOpen++;
     }
     summary.setText(
-        ready
-            + " of "
-            + required
-            + " required items ready"
-            + (optionalOpen > 0 ? " · " + optionalOpen + " optional items not ready" : ""));
+        I18n.t(
+            ready
+                + " of "
+                + required
+                + " required items ready"
+                + (optionalOpen > 0 ? " · " + optionalOpen + " optional items not ready" : ""),
+            "必需项已就绪 "
+                + ready
+                + " / "
+                + required
+                + (optionalOpen > 0 ? " · " + optionalOpen + " 个可选项未就绪" : "")));
     summary.setTextColor(
         a.getColor(ready == required ? color.op_success : color.op_text_secondary));
   }
@@ -417,7 +516,8 @@ final class SetupChecklist {
     title.setTextColor(a.getColor(color.op_text));
     words.addView(title);
     TextView detail = new TextView(a);
-    detail.setText(r == null ? "Checking…" : r.detail);
+    String detailText = r == null ? I18n.t("Checking…", "正在检查…") : I18n.translateDynamic(r.detail);
+    detail.setText(detailText);
     detail.setTextSize(Views.CAPTION + 1);
     detail.setTextColor(a.getColor(color.op_text_secondary));
     detail.setLineSpacing(0, 1.15f);
@@ -425,9 +525,11 @@ final class SetupChecklist {
     top.addView(words, new LinearLayout.LayoutParams(0, -2, 1));
     String state =
         r == null
-            ? "checking"
-            : r.state == State.MET ? "ready" : r.state == State.MISSING ? "not ready" : "unknown";
-    top.setContentDescription(req.title + ": " + state + ". " + (r == null ? "" : r.detail));
+            ? I18n.t("checking", "检查中")
+            : r.state == State.MET
+                ? I18n.t("ready", "已就绪")
+                : r.state == State.MISSING ? I18n.t("not ready", "未就绪") : I18n.t("unknown", "未知");
+    top.setContentDescription(req.title + ": " + state + ". " + (r == null ? "" : detailText));
     row.addView(top);
 
     if (r == null || r.state == State.MET) {
@@ -455,7 +557,7 @@ final class SetupChecklist {
         && a.getPackageManager().getLaunchIntentForPackage(req.openPackage) != null)
       Views.button(
           actions,
-          "Open KernelSU",
+          I18n.t("Open KernelSU", "打开 KernelSU"),
           () -> a.startActivity(a.getPackageManager().getLaunchIntentForPackage(req.openPackage)));
     if (actions.getChildCount() == 0) help.removeView(actions);
     row.addView(help);
@@ -470,7 +572,10 @@ final class SetupChecklist {
           } catch (Exception e) {
             String why = e.getMessage() == null ? e.toString() : e.getMessage();
             a.runOnUiThread(
-                () -> Toast.makeText(a, req.actionLabel + " failed: " + why, Toast.LENGTH_LONG).show());
+                () ->
+                    Toast.makeText(
+                            a, req.actionLabel + I18n.t(" failed: ", " 失败：") + why, Toast.LENGTH_LONG)
+                        .show());
           }
         });
   }
@@ -496,13 +601,20 @@ final class SetupChecklist {
       return;
     }
     new AlertDialog.Builder(a)
-        .setTitle(missing == 1 ? "1 required item isn't ready" : missing + " required items aren't ready")
+        .setTitle(
+            I18n.t(
+                missing == 1
+                    ? "1 required item isn't ready"
+                    : missing + " required items aren't ready",
+                "还有 " + missing + " 个必需项未就绪"))
         .setMessage(
-            "You can look around, but Ember's fixes won't work until every required item has a"
-                + " tick. You can run this checklist again from Recovery.")
-        .setNegativeButton("Stay here", null)
+            I18n.t(
+                "You can look around, but Ember's fixes won't work until every required item has a"
+                    + " tick. You can run this checklist again from Recovery.",
+                "你可以先浏览界面，但在所有必需项通过前，修复功能无法生效。之后可随时在「恢复」页重新运行此检查。"))
+        .setNegativeButton(I18n.t("Stay here", "留在此页"), null)
         .setPositiveButton(
-            "Proceed anyway",
+            I18n.t("Proceed anyway", "仍要进入"),
             (d, w) -> {
               markDone(a);
               proceed.run();

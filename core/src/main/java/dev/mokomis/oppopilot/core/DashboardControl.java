@@ -54,6 +54,7 @@ public final class DashboardControl {
   }
 
   public static DashboardControl link(String title, String detail, String destination) {
-    return new DashboardControl(title, detail, "Per-app settings", null, destination, "", "", null);
+    return new DashboardControl(
+        title, detail, I18n.t("Per-app settings", "按应用单独设置"), null, destination, "", "", null);
   }
 }

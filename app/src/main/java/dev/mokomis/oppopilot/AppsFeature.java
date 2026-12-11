@@ -23,11 +23,11 @@ final class AppsFeature implements Feature {
   }
 
   public String title() {
-    return "Apps";
+    return I18n.t("Apps", "应用");
   }
 
   public String description() {
-    return "Refresh rate and low-latency audio for each app.";
+    return I18n.t("Refresh rate and low-latency audio for each app.", "为每个应用单独设置刷新率和低延迟音频。");
   }
 
   public int icon() {
@@ -57,13 +57,18 @@ final class AppsFeature implements Feature {
     }
   }
 
-  private static final String[] RATE_LABELS = {"Adaptive", "60 Hz", "120 Hz", "144 Hz"};
-  private static final String[] RATE_CHOICES = {
-    "Adaptive — ColorOS decides (default)",
-    "60 Hz — lowest power",
-    "120 Hz",
-    "144 Hz — smoothest, most power"
-  };
+  private static String[] rateLabels() {
+    return new String[] {I18n.t("Adaptive", "自适应"), "60 Hz", "120 Hz", "144 Hz"};
+  }
+
+  private static String[] rateChoices() {
+    return new String[] {
+      I18n.t("Adaptive — ColorOS decides (default)", "自适应 — 由 ColorOS 自动决定（默认）"),
+      I18n.t("60 Hz — lowest power", "60 Hz — 最省电"),
+      "120 Hz",
+      I18n.t("144 Hz — smoothest, most power", "144 Hz — 最流畅，耗电较高")
+    };
+  }
   private static final int[] RATE_MODES = {0, 2, 3, 4};
 
   private static final class Page {
@@ -87,15 +92,17 @@ final class AppsFeature implements Feature {
       view.setPadding(view.getPaddingLeft(), view.getPaddingTop(), view.getPaddingRight(), 0);
       Views.header(
           view,
-          "Apps",
-          "Choose a refresh rate and low-latency audio for each app. Only the apps you change are"
-              + " affected.",
+          I18n.t("Apps", "应用"),
+          I18n.t(
+              "Choose a refresh rate and low-latency audio for each app. Only the apps you change"
+                  + " are affected.",
+              "为单个应用选择屏幕刷新率和低延迟音频，仅对你修改过的应用生效。"),
           this::load);
 
       LinearLayout tools = new LinearLayout(c);
       tools.setGravity(Gravity.CENTER_VERTICAL);
       search = new EditText(c);
-      search.setHint("Search apps");
+      search.setHint(I18n.t("Search apps", "搜索应用"));
       search.setSingleLine(true);
       search.setTextSize(Views.BODY);
       search.setTextColor(c.getColor(color.op_text));
@@ -105,7 +112,7 @@ final class AppsFeature implements Feature {
       search.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
       tools.addView(search, new LinearLayout.LayoutParams(0, Views.dp(c, 48), 1));
       customizedOnly = new Switch(c);
-      customizedOnly.setText("Customized only");
+      customizedOnly.setText(I18n.t("Customized only", "仅看已自定义"));
       customizedOnly.setTextSize(Views.CAPTION + 1);
       customizedOnly.setTextColor(c.getColor(color.op_text_secondary));
       customizedOnly.setSwitchPadding(Views.dp(c, 8));
@@ -120,7 +127,7 @@ final class AppsFeature implements Feature {
       tools.addView(customizedOnly, fp);
       view.addView(tools, new LinearLayout.LayoutParams(-1, -2));
 
-      status = Views.caption(view, "Loading installed apps…");
+      status = Views.caption(view, I18n.t("Loading installed apps…", "正在加载已安装应用…"));
       status.setPadding(Views.dp(c, 4), Views.dp(c, 10), 0, Views.dp(c, 6));
 
       ListView list = new ListView(c);
@@ -154,11 +161,11 @@ final class AppsFeature implements Feature {
       LinearLayout card = Views.card(holder);
       card.setPadding(Views.dp(context, 18), Views.dp(context, 6), Views.dp(context, 18), 6);
       LinearLayout more =
-          Views.disclosure(card, "What these settings fix", "apps.help", false);
+          Views.disclosure(card, I18n.t("What these settings fix", "这些设置解决什么问题"), "apps.help", false);
       for (Fix fix : new Fix[] {DisplayFeature.REFRESH, AudioFeature.LOW_LATENCY}) {
-        Views.heading(more, fix.name);
-        Views.body(more, fix.summary + " " + fix.solution);
-        Views.caption(more, fix.caveats);
+        Views.heading(more, fix.displayName());
+        Views.body(more, fix.displaySummary() + " " + fix.displaySolution());
+        Views.caption(more, fix.displayCaveats());
         View gap = new View(context);
         more.addView(gap, new LinearLayout.LayoutParams(-1, Views.dp(context, 10)));
       }
@@ -169,10 +176,10 @@ final class AppsFeature implements Feature {
       LinearLayout row = new LinearLayout(context);
       row.setGravity(Gravity.CENTER_VERTICAL);
       row.setPadding(Views.dp(context, 12), Views.dp(context, 4), Views.dp(context, 12), 8);
-      row.addView(columnLabel("App"), new LinearLayout.LayoutParams(0, -2, 1));
+      row.addView(columnLabel(I18n.t("App", "应用")), new LinearLayout.LayoutParams(0, -2, 1));
       row.addView(
-          columnLabel("Refresh rate"), new LinearLayout.LayoutParams(Views.dp(context, 132), -2));
-      TextView a = columnLabel("Low-latency audio");
+          columnLabel(I18n.t("Refresh rate", "刷新率")), new LinearLayout.LayoutParams(Views.dp(context, 132), -2));
+      TextView a = columnLabel(I18n.t("Low-latency audio", "低延迟音频"));
       a.setGravity(Gravity.END);
       LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(Views.dp(context, 140), -2);
       ap.setMargins(Views.dp(context, 12), 0, 0, 0);
@@ -192,7 +199,7 @@ final class AppsFeature implements Feature {
 
     void load() {
       host.task(
-          "Loading apps and their rules",
+          I18n.t("Loading apps and their rules", "正在加载应用与规则"),
           () -> {
             PackageManager pm = context.getPackageManager();
             List<ResolveInfo> launch =
@@ -234,11 +241,18 @@ final class AppsFeature implements Feature {
             && (!onlyCustomized || a.customized())) shown.add(a);
       }
       status.setText(
-          apps.size()
-              + " apps · "
-              + customized
-              + " customized"
-              + (shown.size() != apps.size() ? " · " + shown.size() + " shown" : ""));
+          I18n.t(
+              apps.size()
+                  + " apps · "
+                  + customized
+                  + " customized"
+                  + (shown.size() != apps.size() ? " · " + shown.size() + " shown" : ""),
+              "共 "
+                  + apps.size()
+                  + " 个应用 · 已自定义 "
+                  + customized
+                  + " 个"
+                  + (shown.size() != apps.size() ? " · 当前显示 " + shown.size() + " 个" : "")));
       adapter.notifyDataSetChanged();
     }
 
@@ -247,16 +261,16 @@ final class AppsFeature implements Feature {
       for (int i = 0; i < RATE_MODES.length; i++) if (RATE_MODES[i] == app.mode) checked = i;
       int[] choice = {checked};
       new AlertDialog.Builder(context)
-          .setTitle("Refresh rate for " + app.label)
-          .setSingleChoiceItems(RATE_CHOICES, checked, (dialog, which) -> choice[0] = which)
-          .setNegativeButton("Cancel", null)
+          .setTitle(I18n.t("Refresh rate for ", "设置刷新率：") + app.label)
+          .setSingleChoiceItems(rateChoices(), checked, (dialog, which) -> choice[0] = which)
+          .setNegativeButton(I18n.t("Cancel", "取消"), null)
           .setPositiveButton(
-              "Save",
+              I18n.t("Save", "保存"),
               (dialog, which) -> {
                 int mode = RATE_MODES[choice[0]];
                 if (mode == app.mode) return;
                 host.task(
-                    "Saving refresh rate for " + app.label,
+                    I18n.t("Saving refresh rate for ", "正在保存刷新率：") + app.label,
                     () -> {
                       List<String> packages = new ArrayList<>();
                       for (AppEntry entry : apps) packages.add(entry.pkg);
@@ -267,10 +281,12 @@ final class AppsFeature implements Feature {
                       app.mode = saved;
                       filter();
                       host.message(
-                          app.label
-                              + ": "
-                              + rate(saved)
-                              + ". Takes effect while Ember's display hook is active.");
+                          I18n.t(
+                              app.label
+                                  + ": "
+                                  + rate(saved)
+                                  + ". Takes effect while Ember's display hook is active.",
+                              app.label + "：" + rate(saved) + "。当 Ember 显示钩子激活时生效。"));
                     });
               })
           .show();
@@ -278,16 +294,24 @@ final class AppsFeature implements Feature {
 
     void setAudio(AppEntry app, boolean enabled) {
       host.confirm(
-          (enabled ? "Allow" : "Stop allowing") + " low-latency audio for " + app.label + "?",
+          I18n.t(
+              (enabled ? "Allow" : "Stop allowing") + " low-latency audio for " + app.label + "?",
+              (enabled ? "允许 " : "取消 ") + app.label + " 使用低延迟音频？"),
           (enabled
-                  ? "Adds this app to both ColorOS low-latency audio allowlists. "
-                  : "Removes this app from both ColorOS low-latency audio allowlists. ")
-              + "Other apps stay as they are.\n\nSound stops for a moment while audio restarts."
-              + " The MMAP part takes effect after the next reboot.",
-          enabled ? "Allow" : "Stop allowing",
+                  ? I18n.t(
+                      "Adds this app to both ColorOS low-latency audio allowlists. ",
+                      "将该应用加入 ColorOS 两条低延迟音频白名单。")
+                  : I18n.t(
+                      "Removes this app from both ColorOS low-latency audio allowlists. ",
+                      "将该应用从 ColorOS 两条低延迟音频白名单中移除。"))
+              + I18n.t(
+                  "Other apps stay as they are.\n\nSound stops for a moment while audio restarts."
+                      + " The MMAP part takes effect after the next reboot.",
+                  "其他应用不受影响。\n\n音频服务重启时声音会短暂中断；MMAP 通道变更需重启后生效。"),
+          enabled ? I18n.t("Allow", "允许") : I18n.t("Stop allowing", "移除"),
           () ->
               host.task(
-                  "Saving audio setting for " + app.label,
+                  I18n.t("Saving audio setting for ", "正在保存音频设置：") + app.label,
                   () -> {
                     audio.set(app.pkg, enabled);
                     return audio.eligibility(app.pkg);
@@ -295,7 +319,10 @@ final class AppsFeature implements Feature {
                   saved -> {
                     app.audio = saved;
                     filter();
-                    host.message("Saved. The MMAP part takes effect after the next reboot.");
+                    host.message(
+                        I18n.t(
+                            "Saved. The MMAP part takes effect after the next reboot.",
+                            "已保存。MMAP 低延迟部分将在下次重启后生效。"));
                   }));
     }
 
@@ -358,7 +385,8 @@ final class AppsFeature implements Feature {
         rate.setCompoundDrawablesRelativeWithIntrinsicBounds(
             0, 0, dev.mokomis.oppopilot.core.R.drawable.op_ic_expand_more, 0);
         rate.setCompoundDrawableTintList(ColorStateList.valueOf(rate.getCurrentTextColor()));
-        rate.setContentDescription(app.label + " refresh rate: " + rate(app.mode) + ". Change");
+        rate.setContentDescription(
+            app.label + I18n.t(" refresh rate: ", " 刷新率：") + rate(app.mode) + I18n.t(". Change", "，点击修改"));
         rate.setOnClickListener(v -> refreshDialog(app));
         row.addView(rate, new LinearLayout.LayoutParams(Views.dp(c, wide ? 132 : 112), Views.dp(c, 40)));
 
@@ -370,7 +398,8 @@ final class AppsFeature implements Feature {
         toggle.setChecked(enabled);
         toggle.setEnabled(app.audio >= 0);
         Views.tint(toggle);
-        toggle.setContentDescription(app.label + " low-latency audio: " + eligibility(app.audio));
+        toggle.setContentDescription(
+            app.label + I18n.t(" low-latency audio: ", " 低延迟音频：") + eligibility(app.audio));
         toggle.setOnClickListener(
             v -> {
               toggle.setChecked(enabled);
@@ -378,7 +407,7 @@ final class AppsFeature implements Feature {
             });
         audioBox.addView(toggle);
         TextView state = new TextView(c);
-        state.setText((wide ? "" : "Audio: ") + eligibility(app.audio));
+        state.setText((wide ? "" : I18n.t("Audio: ", "音频：")) + eligibility(app.audio));
         state.setTextSize(12);
         state.setTextColor(
             c.getColor(
@@ -399,11 +428,16 @@ final class AppsFeature implements Feature {
   }
 
   private static String rate(int mode) {
-    for (int i = 0; i < RATE_MODES.length; i++) if (RATE_MODES[i] == mode) return RATE_LABELS[i];
-    return RATE_LABELS[0];
+    String[] labels = rateLabels();
+    for (int i = 0; i < RATE_MODES.length; i++) if (RATE_MODES[i] == mode) return labels[i];
+    return labels[0];
   }
 
   private static String eligibility(int n) {
-    return n == 2 ? "Allowed" : n == 1 ? "Partly allowed" : n == 0 ? "Off" : "Unavailable";
+    return n == 2
+        ? I18n.t("Allowed", "已允许")
+        : n == 1
+            ? I18n.t("Partly allowed", "部分允许")
+            : n == 0 ? I18n.t("Off", "关闭") : I18n.t("Unavailable", "不可用");
   }
 }

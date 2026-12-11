@@ -20,28 +20,39 @@ final class GpuDashboard {
     boolean startup = values.length > 1 && values[1].trim().equals("yes");
     return Arrays.asList(
         new DashboardControl(
-            "GPU clock floor",
-            "Minimum clock: " + (floor == -1 ? "automatic (stock)" : floor + " MHz"),
-            "Uses more power and heat while on",
+            I18n.t("GPU clock floor", "GPU 频率下限"),
+            I18n.t("Minimum clock: ", "最低频率：")
+                + (floor == -1 ? I18n.t("automatic (stock)", "自动（原厂）") : floor + " MHz"),
+            I18n.t("Uses more power and heat while on", "开启期间会增加功耗与发热"),
             floor != -1,
             "gpu",
-            "Sets a 1025 MHz minimum clock for every app and turns off power collapse between"
-                + " frames. Uses more power and heat. Resets at reboot unless apply-at-startup is on."
-                + " Other floors are on the GPU page.",
-            "The GPU goes back to automatic clocks with power collapse enabled. Apply-at-startup"
-                + " is turned off too.",
+            I18n.t(
+                "Sets a 1025 MHz minimum clock for every app and turns off power collapse between"
+                    + " frames. Uses more power and heat. Resets at reboot unless apply-at-startup"
+                    + " is on. Other floors are on the GPU page.",
+                "将所有应用的 GPU 最低频率设为 1025 MHz 并关闭帧间断电，会增加功耗和发热。重启后重置（除非开启自启），其他档位请在 GPU 页面选择。"),
+            I18n.t(
+                "The GPU goes back to automatic clocks with power collapse enabled."
+                    + " Apply-at-startup is turned off too.",
+                "GPU 将恢复原厂自动变频与帧间断电，同时关闭开机自启。"),
             on -> repo.set(on ? 1025 : -1))
             .fixes(GpuFeature.FLOOR),
         new DashboardControl(
-            "GPU floor at startup",
-            "Reapply the current floor after every reboot",
-            floor == -1 ? "Set a floor first" : "Uses " + floor + " MHz",
+            I18n.t("GPU floor at startup", "GPU 频率开机自启"),
+            I18n.t("Reapply the current floor after every reboot", "每次开机后自动应用当前频率下限"),
+            floor == -1
+                ? I18n.t("Set a floor first", "请先设置一个频率下限")
+                : I18n.t("Uses " + floor + " MHz", "将应用 " + floor + " MHz"),
             startup,
             "gpu",
-            "The current floor is reapplied to every app after future boots. Turn off the old GPU"
-                + " app's startup option first. Nothing is rebooted now.",
-            "Only Ember's startup helper is removed. The current GPU settings stay as they"
-                + " are.",
+            I18n.t(
+                "The current floor is reapplied to every app after future boots. Turn off the old"
+                    + " GPU app's startup option first. Nothing is rebooted now.",
+                "后续开机将自动应用当前频率下限。请先关闭旧版 GPU 工具的自启，现在不会重启。"),
+            I18n.t(
+                "Only Ember's startup helper is removed. The current GPU settings stay as they"
+                    + " are.",
+                "仅移除开机脚本，当前 GPU 频率保持不变。"),
             floor == -1 && !startup ? null : repo::configureStartup));
   }
 }

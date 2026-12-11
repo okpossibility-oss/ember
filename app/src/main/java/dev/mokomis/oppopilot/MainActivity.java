@@ -33,6 +33,7 @@ public final class MainActivity extends Activity implements FeatureHost {
 
   @Override
   protected void attachBaseContext(Context base) {
+    LanguagePreference.apply(base);
     super.attachBaseContext(base);
     applyOverrideConfiguration(ThemePreference.override(base));
   }
@@ -131,6 +132,7 @@ public final class MainActivity extends Activity implements FeatureHost {
     scroll.addView(items);
     rail.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
     rail.addView(softRebootItem());
+    rail.addView(languageToggle());
     rail.addView(themeToggle());
     return rail;
   }
@@ -156,10 +158,11 @@ public final class MainActivity extends Activity implements FeatureHost {
         Views.iconButton(
             this,
             dev.mokomis.oppopilot.core.R.drawable.op_ic_soft_reboot,
-            "Soft reboot",
+            I18n.t("Soft reboot", "软重启"),
             this::offerSoftReboot));
     reboot.addView(badge(), badgeParams());
     bar.addView(reboot);
+    bar.addView(languageToggle());
     bar.addView(themeToggle());
     return bar;
   }
@@ -174,12 +177,36 @@ public final class MainActivity extends Activity implements FeatureHost {
     return scroll;
   }
 
+  private View languageToggle() {
+    boolean zh = I18n.zh();
+    TextView b = new TextView(this);
+    b.setText(zh ? "EN" : "中");
+    b.setTextSize(13);
+    b.setTypeface(Views.medium());
+    b.setTextColor(ink(color.op_text_secondary));
+    b.setGravity(Gravity.CENTER);
+    b.setBackground(
+        new android.graphics.drawable.RippleDrawable(
+            ColorStateList.valueOf(ink(color.op_outline)), null, null));
+    String desc = zh ? "切换到英文 (Switch to English)" : "Switch to Chinese (切换到简体中文)";
+    b.setContentDescription(desc);
+    b.setTooltipText(desc);
+    b.setOnClickListener(
+        v -> {
+          if (busy) return;
+          LanguagePreference.toggle(this);
+          recreate();
+        });
+    b.setLayoutParams(new LinearLayout.LayoutParams(Views.dp(this, 48), Views.dp(this, 48)));
+    return b;
+  }
+
   private View themeToggle() {
     boolean dark = ThemePreference.dark(this);
     return Views.iconButton(
         this,
         dark ? dev.mokomis.oppopilot.core.R.drawable.op_ic_light_mode : dev.mokomis.oppopilot.core.R.drawable.op_ic_dark_mode,
-        dark ? "Switch to light theme" : "Switch to dark theme",
+        dark ? I18n.t("Switch to light theme", "切换到浅色主题") : I18n.t("Switch to dark theme", "切换到深色主题"),
         () -> {
           if (busy) return;
           ThemePreference.setDark(this, !dark);
@@ -203,7 +230,7 @@ public final class MainActivity extends Activity implements FeatureHost {
     indicator.addView(badge(), badgeParams());
     item.addView(indicator, new LinearLayout.LayoutParams(Views.dp(this, 56), Views.dp(this, 32)));
     TextView label = new TextView(this);
-    label.setText("Soft reboot");
+    label.setText(I18n.t("Soft reboot", "软重启"));
     label.setTextSize(12);
     label.setGravity(Gravity.CENTER);
     label.setTextColor(ink(color.op_text_secondary));
@@ -213,7 +240,7 @@ public final class MainActivity extends Activity implements FeatureHost {
     item.setBackground(
         new android.graphics.drawable.RippleDrawable(
             ColorStateList.valueOf(ink(color.op_outline)), null, Views.rounded(this, 0xffffffff, 16)));
-    item.setContentDescription("Soft reboot");
+    item.setContentDescription(I18n.t("Soft reboot", "软重启"));
     item.setOnClickListener(v -> offerSoftReboot());
     LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
     lp.setMargins(0, Views.dp(this, 4), 0, Views.dp(this, 4));
@@ -255,7 +282,7 @@ public final class MainActivity extends Activity implements FeatureHost {
     rebootBannerText.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
     rebootBanner.addView(rebootBannerText, new LinearLayout.LayoutParams(0, -2, 1));
     TextView now = new TextView(this);
-    now.setText("Soft reboot");
+    now.setText(I18n.t("Soft reboot", "软重启"));
     now.setTextSize(Views.CAPTION + 1);
     now.setTypeface(Views.medium());
     now.setTextColor(ink(color.op_primary));
@@ -298,12 +325,18 @@ public final class MainActivity extends Activity implements FeatureHost {
     for (View dot : rebootBadges) dot.setVisibility(pendingReboot.isEmpty() ? View.GONE : View.VISIBLE);
     if (rebootBannerText != null)
       rebootBannerText.setText(
-          "Saved · applies at your next soft reboot (" + String.join(", ", pendingReboot) + ")");
+          I18n.t(
+              "Saved · applies at your next soft reboot (" + String.join(", ", pendingReboot) + ")",
+              "已保存 · 下次软重启后生效（" + String.join("、", pendingReboot) + "）"));
     if (announce && !pendingReboot.isEmpty()) slideBanner(true);
   }
 
   private String pendingText() {
-    return pendingReboot.isEmpty() ? null : "Applies: " + String.join(", ", pendingReboot) + ".";
+    return pendingReboot.isEmpty()
+        ? null
+        : I18n.t(
+            "Applies: " + String.join(", ", pendingReboot) + ".",
+            "即将生效：" + String.join("、", pendingReboot) + "。");
   }
 
   private void offerSoftReboot() {
@@ -448,7 +481,7 @@ public final class MainActivity extends Activity implements FeatureHost {
     operation.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
     card.addView(operation);
     TextView hint = new TextView(this);
-    hint.setText("Keep Ember open until this finishes.");
+    hint.setText(I18n.t("Keep Ember open until this finishes.", "请保持 Ember 在前台运行，直到操作完成。"));
     hint.setTextSize(Views.CAPTION);
     hint.setTextColor(ink(color.op_text_muted));
     hint.setGravity(Gravity.CENTER);
@@ -494,13 +527,15 @@ public final class MainActivity extends Activity implements FeatureHost {
                   setBusy(false);
                   String reason = e.getMessage() == null ? e.toString() : e.getMessage();
                   new AlertDialog.Builder(this)
-                      .setTitle("Couldn't finish: " + label)
+                      .setTitle(I18n.t("Couldn't finish: ", "操作未完成：") + label)
                       .setMessage(
                           reason
-                              + "\n\nRefresh the page to see the current state before trying"
-                              + " again. If a driver or service change was interrupted, open"
-                              + " Recovery first.")
-                      .setPositiveButton("OK", null)
+                              + I18n.t(
+                                  "\n\nRefresh the page to see the current state before trying"
+                                      + " again. If a driver or service change was interrupted,"
+                                      + " open Recovery first.",
+                                  "\n\n重试前请先刷新页面查看当前状态。如果驱动或服务变更被中断，请先进入「恢复」页面检查。"))
+                      .setPositiveButton(I18n.t("OK", "确定"), null)
                       .show();
                 });
           }
@@ -529,7 +564,7 @@ public final class MainActivity extends Activity implements FeatureHost {
       new AlertDialog.Builder(this)
           .setTitle(title)
           .setMessage(message)
-          .setNegativeButton("Cancel", null)
+          .setNegativeButton(I18n.t("Cancel", "取消"), null)
           .setPositiveButton(action, (d, w) -> run.run())
           .show();
   }
@@ -537,7 +572,7 @@ public final class MainActivity extends Activity implements FeatureHost {
   public void showApp(String pkg) {
     android.content.Intent intent = getPackageManager().getLaunchIntentForPackage(pkg);
     if (intent != null) startActivity(intent);
-    else message("App is not available to launch.");
+    else message(I18n.t("App is not available to launch.", "无法启动该应用。"));
   }
 
   public void message(String text) {

@@ -17,11 +17,11 @@ final class OverviewFeature implements Feature {
   }
 
   public String title() {
-    return "Dashboard";
+    return I18n.t("Dashboard", "总览");
   }
 
   public String description() {
-    return "Every fix and whether it is active right now.";
+    return I18n.t("Every fix and whether it is active right now.", "查看所有修复项及其当前启用状态。");
   }
 
   public int icon() {
@@ -56,8 +56,10 @@ final class OverviewFeature implements Feature {
       root = Views.page(c);
       Views.header(
           root,
-          "Dashboard",
-          "What each fix is doing on this tablet right now. Nothing changes until you confirm.",
+          I18n.t("Dashboard", "总览"),
+          I18n.t(
+              "What each fix is doing on this tablet right now. Nothing changes until you confirm.",
+              "这里展示各修复项在平板上的实时状态。未经你确认，不会修改任何设置。"),
           this::refresh);
       banner = new LinearLayout(c);
       banner.setOrientation(LinearLayout.VERTICAL);
@@ -77,7 +79,7 @@ final class OverviewFeature implements Feature {
     }
 
     void refresh() {
-      h.task("Reading device status", this::read, this::render);
+      h.task(I18n.t("Reading device status", "正在读取设备状态"), this::read, this::render);
     }
 
     /**
@@ -108,9 +110,11 @@ final class OverviewFeature implements Feature {
                   Collections.singletonList(
                       new DashboardControl(
                           feature.title(),
-                          "Its status couldn't be read. Open the page to check root access and"
-                              + " compatibility.",
-                          "Status unavailable",
+                          I18n.t(
+                              "Its status couldn't be read. Open the page to check root access and"
+                                  + " compatibility.",
+                              "无法读取当前状态。请进入该页面检查 Root 权限和系统兼容性。"),
+                          I18n.t("Status unavailable", "状态不可用"),
                           null,
                           feature.id(),
                           "",
@@ -133,9 +137,9 @@ final class OverviewFeature implements Feature {
         }
       summary.removeAllViews();
       summary.setOrientation(LinearLayout.HORIZONTAL);
-      stat(String.valueOf(active), "Active", color.op_success);
-      stat(String.valueOf(off), "Off", color.op_danger);
-      stat(String.valueOf(unknown), "Unknown", color.op_text_secondary);
+      stat(String.valueOf(active), I18n.t("Active", "已启用"), color.op_success);
+      stat(String.valueOf(off), I18n.t("Off", "已关闭"), color.op_danger);
+      stat(String.valueOf(unknown), I18n.t("Unknown", "未知"), color.op_text_secondary);
       sections.removeAllViews();
       for (Section s : found) section(s);
       renderUpdateBanner();
@@ -150,28 +154,33 @@ final class OverviewFeature implements Feature {
       Views.callout(
           banner,
           Views.Tone.INFO,
-          "Update available: Ember " + r.versionName,
-          "A newer Ember release is on GitHub. Updating installs it in place, verified against"
-              + " its checksum and signing key.");
+          I18n.t("Update available: Ember ", "发现新版本：Ember ") + r.versionName,
+          I18n.t(
+              "A newer Ember release is on GitHub. Updating installs it in place, verified against"
+                  + " its checksum and signing key.",
+              "GitHub 上已发布新版 Ember。更新时会校验 SHA-256 与签名后覆盖安装。"));
       LinearLayout actions = Views.actions(banner);
       Views.primaryButton(
           actions,
-          "Update…",
+          I18n.t("Update…", "更新…"),
           () ->
               h.confirm(
-                  "Install Ember " + r.versionName + "?",
-                  "Ember downloads this release from GitHub, checks its checksum and that it's signed"
-                      + " with the same key as your copy, then installs it over the current version."
-                      + " Ember briefly closes. Your settings and root helpers are kept.",
-                  "Install",
+                  I18n.t("Install Ember " + r.versionName + "?", "安装 Ember " + r.versionName + "？"),
+                  I18n.t(
+                      "Ember downloads this release from GitHub, checks its checksum and that it's"
+                          + " signed with the same key as your copy, then installs it over the"
+                          + " current version. Ember briefly closes. Your settings and root helpers"
+                          + " are kept.",
+                      "Ember 将从 GitHub 下载此版本，校验哈希和签名一致后直接覆盖安装。安装期间应用会短暂关闭，原有设置和 Root 辅助脚本都会保留。"),
+                  I18n.t("Install", "安装"),
                   () ->
                       h.task(
-                          "Downloading and installing " + r.versionName,
+                          I18n.t("Downloading and installing ", "正在下载并安装 ") + r.versionName,
                           () -> dev.mokomis.oppopilot.updates.AppUpdater.downloadAndInstall(c, h.root(), r),
                           h::message)));
       Views.button(
           actions,
-          "Dismiss",
+          I18n.t("Dismiss", "忽略"),
           () -> {
             dev.mokomis.oppopilot.updates.AppUpdater.dismiss(c, r.versionName);
             banner.removeAllViews();
@@ -217,7 +226,7 @@ final class OverviewFeature implements Feature {
       name.setTextColor(c.getColor(color.op_text));
       head.addView(name, new LinearLayout.LayoutParams(0, -2, 1));
       TextView open = new TextView(c);
-      open.setText("Open page");
+      open.setText(I18n.t("Open page", "进入页面"));
       open.setTextSize(Views.CAPTION + 1);
       open.setTypeface(Views.medium());
       open.setTextColor(c.getColor(color.op_primary));
@@ -227,7 +236,7 @@ final class OverviewFeature implements Feature {
       open.setCompoundDrawablesRelativeWithIntrinsicBounds(
           0, 0, dev.mokomis.oppopilot.core.R.drawable.op_ic_chevron_right, 0);
       open.setCompoundDrawableTintList(ColorStateList.valueOf(c.getColor(color.op_primary)));
-      open.setContentDescription("Open " + s.feature.title());
+      open.setContentDescription(I18n.t("Open ", "打开 ") + s.feature.title());
       open.setOnClickListener(v -> h.openFeature(s.feature.id()));
       head.addView(open);
       LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(-1, -2);
@@ -280,12 +289,14 @@ final class OverviewFeature implements Feature {
           Views.pill(
               c,
               item.enabled,
-              item.enabled != null ? (item.enabled ? "ON" : "OFF") : perApp ? "PER APP" : "UNKNOWN"));
+              item.enabled != null
+                  ? (item.enabled ? I18n.t("ON", "已开启") : I18n.t("OFF", "已关闭"))
+                  : perApp ? I18n.t("PER APP", "按应用") : I18n.t("UNKNOWN", "未知")));
       card.addView(top);
 
       if (item.fix != null) {
         TextView fixes = new TextView(c);
-        fixes.setText("Fixes: " + item.fix.summary);
+        fixes.setText(I18n.t("Fixes: ", "修复：") + item.fix.displaySummary());
         fixes.setTextSize(Views.CAPTION + 1);
         fixes.setTextColor(c.getColor(color.op_text_secondary));
         fixes.setLineSpacing(0, 1.18f);
@@ -304,7 +315,8 @@ final class OverviewFeature implements Feature {
       footer.setGravity(Gravity.CENTER_VERTICAL);
       footer.setPadding(0, Views.dp(c, 6), 0, 0);
       TextView details = new TextView(c);
-      details.setText(item.destination.equals("apps") ? "Choose apps" : "Details");
+      details.setText(
+          item.destination.equals("apps") ? I18n.t("Choose apps", "选择应用") : I18n.t("Details", "详情"));
       details.setTextSize(Views.CAPTION + 1);
       details.setTypeface(Views.medium());
       details.setTextColor(c.getColor(color.op_primary));
@@ -312,7 +324,8 @@ final class OverviewFeature implements Feature {
       details.setGravity(Gravity.CENTER_VERTICAL);
       details.setPadding(0, 0, Views.dp(c, 16), 0);
       details.setContentDescription(
-          (item.destination.equals("apps") ? "Choose apps for " : "Details for ") + item.title);
+          (item.destination.equals("apps") ? I18n.t("Choose apps for ", "选择应用：") : I18n.t("Details for ", "查看详情："))
+              + item.title);
       details.setOnClickListener(v -> h.openFeature(item.destination));
       footer.addView(details);
       footer.addView(new View(c), new LinearLayout.LayoutParams(0, 1, 1));
@@ -322,18 +335,22 @@ final class OverviewFeature implements Feature {
         toggle.setEnabled(item.change != null);
         toggle.setMinHeight(Views.dp(c, 48));
         Views.tint(toggle);
-        toggle.setContentDescription(item.title + ": " + (item.enabled ? "on" : "off"));
+        toggle.setContentDescription(
+            item.title + ": " + (item.enabled ? I18n.t("on", "已开启") : I18n.t("off", "已关闭")));
         toggle.setOnClickListener(
             v -> {
               toggle.setChecked(item.enabled);
               boolean target = !item.enabled;
               h.confirm(
-                  (target ? "Turn on " : "Turn off ") + item.title + "?",
+                  (target ? I18n.t("Turn on ", "开启 ") : I18n.t("Turn off ", "关闭 "))
+                      + item.title
+                      + I18n.t("?", "？"),
                   target ? item.onMessage : item.offMessage,
-                  target ? "Turn on" : "Turn off",
+                  target ? I18n.t("Turn on", "开启") : I18n.t("Turn off", "关闭"),
                   () ->
                       h.task(
-                          (target ? "Turning on " : "Turning off ") + item.title,
+                          (target ? I18n.t("Turning on ", "正在开启 ") : I18n.t("Turning off ", "正在关闭 "))
+                              + item.title,
                           () -> {
                             item.change.set(target);
                             return read();

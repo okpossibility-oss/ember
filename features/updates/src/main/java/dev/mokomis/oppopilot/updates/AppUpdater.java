@@ -103,9 +103,11 @@ public final class AppUpdater {
    * failure path stops before installing. Returns a short status.
    */
   public static String downloadAndInstall(Context c, RootExecutor root, AppUpdate.Release r) throws Exception {
-    if (!AppUpdate.isGithubDownload(r.apkUrl)) throw new IOException("Update URL isn't a GitHub asset.");
+    if (!AppUpdate.isGithubDownload(r.apkUrl))
+      throw new IOException(I18n.t("Update URL isn't a GitHub asset.", "更新链接不是有效的 GitHub 资产。"));
     if (!AppUpdate.isNewer(installedVersion(c), r.versionName))
-      throw new IOException("Already on " + installedVersion(c) + ".");
+      throw new IOException(
+          I18n.t("Already on " + installedVersion(c) + ".", "当前已是 " + installedVersion(c) + "。"));
 
     byte[] apk = httpGet(r.apkUrl, null);
 
@@ -114,7 +116,7 @@ public final class AppUpdater {
           new String(httpGet(r.shaUrl, null), java.nio.charset.StandardCharsets.UTF_8)
               .trim().split("\\s+")[0].toLowerCase(java.util.Locale.ROOT);
       if (!published.isEmpty() && !published.equals(sha256(apk)))
-        throw new IOException("Checksum mismatch — download rejected.");
+        throw new IOException(I18n.t("Checksum mismatch — download rejected.", "SHA-256 校验不一致，已拒绝安装。"));
     }
 
     File file = new File(c.getCacheDir(), "ember-update.apk");
@@ -123,7 +125,10 @@ public final class AppUpdater {
     }
     try {
       if (!signerMatches(c, file.getAbsolutePath()))
-        throw new IOException("The downloaded APK isn't signed by Ember's key — refused.");
+        throw new IOException(
+            I18n.t(
+                "The downloaded APK isn't signed by Ember's key — refused.",
+                "下载的 APK 签名与当前版本不一致，已拒绝安装。"));
       String tmp = "/data/local/tmp/ember-update.apk";
       String out =
           root.run(
@@ -135,7 +140,11 @@ public final class AppUpdater {
                   + "rm -f " + tmp + "\n"
                   + "case \"$R\" in *Success*) echo ok ;; *) fail \"Install failed: $R\" ;; esac\n",
               120);
-      return out.contains("ok") ? "Updated to " + r.versionName + ". Ember will reopen." : out;
+      return out.contains("ok")
+          ? I18n.t(
+              "Updated to " + r.versionName + ". Ember will reopen.",
+              "已更新至 " + r.versionName + "，Ember 将重新打开。")
+          : out;
     } finally {
       file.delete();
     }

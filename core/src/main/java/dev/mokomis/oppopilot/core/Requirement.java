@@ -74,7 +74,8 @@ public final class Requirement {
       return check.run(context, root);
     } catch (Exception e) {
       return CheckResult.unknown(
-          "Couldn't check: " + (e.getMessage() == null ? e.toString() : e.getMessage()));
+          I18n.t("Couldn't check: ", "检查失败：")
+              + (e.getMessage() == null ? e.toString() : e.getMessage()));
     }
   }
 
@@ -92,17 +93,25 @@ public final class Requirement {
                   + " removing; elif [ -f \"$M/disable\" ]; then echo disabled; else echo"
                   + " enabled; fi\n");
     } catch (Exception e) {
-      return CheckResult.unknown("Can't check until Ember has root access.");
+      return CheckResult.unknown(
+          I18n.t("Can't check until Ember has root access.", "需先授予 Ember Root 权限后才能检查。"));
     }
     switch (out.trim()) {
       case "enabled":
-        return CheckResult.met(name + " is installed and enabled.");
+        return CheckResult.met(
+            I18n.t(name + " is installed and enabled.", name + " 已安装并启用。"));
       case "disabled":
-        return CheckResult.missing(name + " is installed but turned off in KernelSU → Modules.");
+        return CheckResult.missing(
+            I18n.t(
+                name + " is installed but turned off in KernelSU → Modules.",
+                name + " 已安装，但在 KernelSU → 模块中处于关闭状态。"));
       case "removing":
-        return CheckResult.missing(name + " is marked for removal at the next reboot.");
+        return CheckResult.missing(
+            I18n.t(
+                name + " is marked for removal at the next reboot.",
+                name + " 已被标记为下次重启时卸载。"));
       default:
-        return CheckResult.missing(name + " isn't installed.");
+        return CheckResult.missing(I18n.t(name + " isn't installed.", name + " 尚未安装。"));
     }
   }
 }

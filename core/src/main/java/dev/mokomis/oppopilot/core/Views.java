@@ -205,7 +205,8 @@ public final class Views {
       s.setPadding(0, dp(c, 4), 0, 0);
     }
     row.addView(words, new LinearLayout.LayoutParams(0, -2, 1));
-    if (refresh != null) row.addView(iconButton(c, R.drawable.op_ic_refresh, "Refresh", refresh));
+    if (refresh != null)
+      row.addView(iconButton(c, R.drawable.op_ic_refresh, I18n.t("Refresh", "刷新"), refresh));
     LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
     p.setMargins(0, 0, 0, dp(c, 20));
     page.addView(row, p);
@@ -219,7 +220,9 @@ public final class Views {
       c.startActivity(
           new android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url)));
     } catch (android.content.ActivityNotFoundException e) {
-      Toast.makeText(c, "No browser available. Visit " + url, Toast.LENGTH_LONG).show();
+      Toast.makeText(
+              c, I18n.t("No browser available. Visit ", "未找到可用浏览器，请手动访问 ") + url, Toast.LENGTH_LONG)
+          .show();
     }
   }
 
@@ -442,13 +445,14 @@ public final class Views {
     boolean open = prefs.getBoolean(pref, openByDefault);
     content.setVisibility(open ? View.VISIBLE : View.GONE);
     chevron.setRotation(open ? 180 : 0);
-    row.setContentDescription(title + (open ? ", expanded" : ", collapsed"));
+    row.setContentDescription(title + (open ? I18n.t(", expanded", "，已展开") : I18n.t(", collapsed", "，已折叠")));
     row.setOnClickListener(
         v -> {
           boolean show = content.getVisibility() != View.VISIBLE;
           content.setVisibility(show ? View.VISIBLE : View.GONE);
           chevron.animate().rotation(show ? 180 : 0).setDuration(150).start();
-          row.setContentDescription(title + (show ? ", expanded" : ", collapsed"));
+          row.setContentDescription(
+              title + (show ? I18n.t(", expanded", "，已展开") : I18n.t(", collapsed", "，已折叠")));
           prefs.edit().putBoolean(pref, show).apply();
         });
     parent.addView(row, new LinearLayout.LayoutParams(-1, -2));
@@ -462,15 +466,16 @@ public final class Views {
    */
   public static LinearLayout fixCard(LinearLayout parent, Fix fix) {
     LinearLayout card = card(parent);
-    overline(card, "Fixes");
-    title(card, fix.name);
-    TextView summary = styled(card, fix.summary, BODY, R.color.op_text, false);
+    overline(card, I18n.t("Fixes", "修复项"));
+    title(card, fix.displayName());
+    TextView summary = styled(card, fix.displaySummary(), BODY, R.color.op_text, false);
     summary.setPadding(0, 0, 0, dp(card.getContext(), 4));
-    LinearLayout more = disclosure(card, "Why and how", "fix." + fix.key, true);
-    explanation(more, "The problem", fix.problem);
-    explanation(more, "How Ember fixes it", fix.solution);
-    if (fix.caveats != null && !fix.caveats.isEmpty())
-      callout(more, Tone.WARNING, "Keep in mind", fix.caveats);
+    LinearLayout more = disclosure(card, I18n.t("Why and how", "原理与说明"), "fix." + fix.key, true);
+    explanation(more, I18n.t("The problem", "存在的问题"), fix.displayProblem());
+    explanation(more, I18n.t("How Ember fixes it", "Ember 如何修复"), fix.displaySolution());
+    String caveats = fix.displayCaveats();
+    if (caveats != null && !caveats.isEmpty())
+      callout(more, Tone.WARNING, I18n.t("Keep in mind", "注意事项"), caveats);
     divider(card);
     return card;
   }
