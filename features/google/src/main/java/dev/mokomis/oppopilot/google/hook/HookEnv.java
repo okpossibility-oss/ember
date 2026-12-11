@@ -27,6 +27,7 @@ final class HookEnv {
 
   /** Installs a hook that falls back to the original method if the hooker throws. */
   static void hook(Executable target, XposedInterface.Hooker hooker) {
+    if (Modifier.isAbstract(target.getModifiers())) return;
     framework
         .hook(target)
         .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
@@ -215,6 +216,56 @@ final class HookEnv {
               .invoke(null);
     } catch (Throwable t) {
       return null;
+    }
+  }
+
+  /** Exposes Android's contextual-search system feature while Circle to Search is enabled. */
+  static void hookContextualSearchFeature(ClassLoader cl, String... classNames) {
+    for (String className : classNames) {
+      Class<?> cls = optionalClass(cl, className);
+      if (cls == null) continue;
+      for (Method m : cls.getDeclaredMethods()) {
+        if (!m.getName().equals("hasSystemFeature")
+            || Modifier.isAbstract(m.getModifiers())
+            || m.getParameterCount() < 1
+            || m.getParameterTypes()[0] != String.class
+            || !returnsBoolean(m)) continue;
+        hook(
+            m,
+            chain ->
+                on(GoogleSettings.CTS)
+                        && "com.android.feature.CONTEXTUAL_SEARCH".equals(chain.getArg(0))
+                    ? Boolean.TRUE
+                    : chain.proceed());
+      }
+    }
+  }
+
+  /** Reports Breeno speech feature off while any Ember assistant or gesture feature is enabled. */
+  static void hookBreenoFeatureOff(ClassLoader cl) {
+    for (String className :
+        new String[] {
+          "com.oplus.content.OplusFeatureConfigManager",
+          "com.android.server.content.OplusFeatureConfigManagerService"
+        }) {
+      Class<?> cls = optionalClass(cl, className);
+      if (cls == null) continue;
+      for (Method m : cls.getDeclaredMethods()) {
+        if (!(m.getName().equals("hasFeature") || m.getName().equals("hasFeatureMap"))
+            || Modifier.isAbstract(m.getModifiers())
+            || m.getParameterCount() < 1
+            || m.getParameterTypes()[0] != String.class
+            || !returnsBoolean(m)) continue;
+        hook(
+            m,
+            chain ->
+                (on(GoogleSettings.CTS)
+                            || on(GoogleSettings.CORNER_ASSIST)
+                            || on(GoogleSettings.POWER_KEY))
+                        && "oplus.software.speech_assist_for_breeno".equals(chain.getArg(0))
+                    ? Boolean.FALSE
+                    : chain.proceed());
+      }
     }
   }
 

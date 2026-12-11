@@ -209,7 +209,9 @@ final class AssistantHooks {
       HookEnv.hook(
           m,
           chain -> {
-            if (!(HookEnv.on(GoogleSettings.HOTWORD) || HookEnv.on(GoogleSettings.POWER_KEY)))
+            if (!(HookEnv.on(GoogleSettings.HOTWORD)
+                || HookEnv.on(GoogleSettings.POWER_KEY)
+                || HookEnv.on(GoogleSettings.CORNER_ASSIST)))
               return chain.proceed();
             if (!GSA.equals(hansPackageName(chain.getArg(0)))) return chain.proceed();
             if (!keptLogged) {

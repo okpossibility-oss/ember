@@ -36,6 +36,21 @@ public final class GoogleFeature implements Feature {
               + " feature is on. ColorOS updates can rename the classes the hooks look for."
               + CAVEAT_RESTART);
 
+  public static final Fix CORNER_ASSIST =
+      new Fix(
+          "google.cornerassist",
+          "Corner swipe opens the assistant",
+          "Swiping inward from the bottom-left or bottom-right corner does not launch Google"
+              + " Assistant or Gemini on China ColorOS.",
+          "ColorOS's launcher disables the corner-swipe assistant signal on China builds, and"
+              + " SystemUI drops corner-swipe assist requests behind an export-region check.",
+          "Ember restores the launcher's corner-assistant availability callback and lets"
+              + " corner-swipe assist requests pass SystemUI's region gate to open your default"
+              + " digital assistant (Google / Gemini) without hijacking them into Circle to Search.",
+          "Needs gesture navigation and Google set as the default digital assistant. Breeno is"
+              + " disabled while this or another Google assistant feature is on."
+              + CAVEAT_RESTART);
+
   public static final Fix HOTWORD =
       new Fix(
           "google.hotword",
@@ -93,7 +108,7 @@ public final class GoogleFeature implements Feature {
   }
 
   public String description() {
-    return "Circle to Search, \"Hey Google\" and the assistant on China ColorOS.";
+    return "Circle to Search, corner swipe, \"Hey Google\" and the assistant on China ColorOS.";
   }
 
   public int icon() {
@@ -101,7 +116,7 @@ public final class GoogleFeature implements Feature {
   }
 
   public List<Fix> fixes() {
-    return Arrays.asList(CTS, HOTWORD, POWER_KEY, GUARD);
+    return Arrays.asList(CTS, CORNER_ASSIST, HOTWORD, POWER_KEY, GUARD);
   }
 
   public List<Requirement> requirements() {
@@ -171,6 +186,7 @@ public final class GoogleFeature implements Feature {
     List<DashboardControl> out = new ArrayList<>();
     Object[][] rows = {
       {CTS, GoogleSettings.CTS, "Circle to Search", "Long-press the gesture bar"},
+      {CORNER_ASSIST, GoogleSettings.CORNER_ASSIST, "Corner swipe assistant", "Swipe from bottom corners for Google"},
       {HOTWORD, GoogleSettings.HOTWORD, "\"Hey Google\"", "Wake word and voice service"},
       {POWER_KEY, GoogleSettings.POWER_KEY, "Power button assistant", "Hold power for Google"},
       {GUARD, GoogleSettings.GUARD, "Protect Google apps", "HeyTap store can't disable them"},
@@ -227,6 +243,8 @@ public final class GoogleFeature implements Feature {
       choices(cts, s, repo, h, refresh, GoogleSettings.DELAY, new int[] {0, 150, 250, 400}, null);
     }
 
+    toggle(Views.fixCard(body, CORNER_ASSIST), s, repo, h, refresh, GoogleSettings.CORNER_ASSIST,
+        "Corner swipe opens the assistant", null);
     toggle(Views.fixCard(body, HOTWORD), s, repo, h, refresh, GoogleSettings.HOTWORD, "\"Hey Google\"",
         "The voice service is updated and the Google app is stopped so it starts fresh. Then set"
             + " up Voice Match in the Google app (Settings → Google Assistant → \"Hey Google\" &"
@@ -249,8 +267,8 @@ public final class GoogleFeature implements Feature {
         () ->
             h.confirm(
                 "Turn off all Google integrations?",
-                "Gesture bar, \"Hey Google\", power button and app protection go back to ColorOS's"
-                    + " behaviour straight away. Nothing restarts.",
+                "Gesture bar, corner swipe, \"Hey Google\", power button and app protection go"
+                    + " back to ColorOS's behaviour straight away. Nothing restarts.",
                 "Turn off",
                 () -> h.task("Turning off Google integrations", repo::resetAll, r -> refresh.run())));
 
@@ -417,6 +435,7 @@ public final class GoogleFeature implements Feature {
     return "Circle to Search: " + onOff(v.get(GoogleSettings.CTS))
         + "\nHold time: " + (v.get(GoogleSettings.HOLD) == 0 ? "ColorOS default" : v.get(GoogleSettings.HOLD) + " ms")
         + "\nDelay: " + v.get(GoogleSettings.DELAY) + " ms"
+        + "\nCorner swipe assistant: " + onOff(v.get(GoogleSettings.CORNER_ASSIST))
         + "\n\"Hey Google\": " + onOff(v.get(GoogleSettings.HOTWORD))
         + "\nPower button assistant: " + onOff(v.get(GoogleSettings.POWER_KEY))
         + "\nProtect Google apps: " + onOff(v.get(GoogleSettings.GUARD));
