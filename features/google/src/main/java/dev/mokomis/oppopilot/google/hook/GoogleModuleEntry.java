@@ -37,7 +37,9 @@ public final class GoogleModuleEntry extends XposedModule {
     if (HookEnv.on(GoogleSettings.CTS)) run("contextual search", () -> ContextualSearchHooks.install(cl));
     if (HookEnv.on(GoogleSettings.HOTWORD)) run("Hey Google", () -> AssistantHooks.installHotword(cl));
     if (HookEnv.on(GoogleSettings.POWER_KEY)) run("power button", () -> AssistantHooks.installPowerKey(cl));
-    if (HookEnv.on(GoogleSettings.HOTWORD) || HookEnv.on(GoogleSettings.POWER_KEY))
+    if (HookEnv.on(GoogleSettings.HOTWORD)
+        || HookEnv.on(GoogleSettings.POWER_KEY)
+        || HookEnv.on(GoogleSettings.CORNER_ASSIST))
       run("keep Google awake", () -> AssistantHooks.installKeepAwake(cl));
     if (HookEnv.on(GoogleSettings.GUARD)) run("app guard", () -> AppGuardHooks.install(cl));
     HookEnv.info("Google integrations ready in system");
@@ -45,20 +47,33 @@ public final class GoogleModuleEntry extends XposedModule {
 
   @Override
   public void onPackageReady(PackageReadyParam param) {
-    if (!param.isFirstPackage() || !supported() || !HookEnv.on(GoogleSettings.CTS)) return;
+    if (!param.isFirstPackage() || !supported()) return;
+    boolean cts = HookEnv.on(GoogleSettings.CTS);
+    boolean corner = HookEnv.on(GoogleSettings.CORNER_ASSIST);
+    boolean power = HookEnv.on(GoogleSettings.POWER_KEY);
+    if (!cts && !corner && !power) return;
     ClassLoader cl = param.getClassLoader();
     switch (param.getPackageName()) {
       case "com.android.systemui":
-        run("SystemUI", () -> SystemUiHooks.install(cl));
-        HookEnv.info("Google integrations ready in systemui");
+        run(
+            "SystemUI",
+            () -> {
+              if (SystemUiHooks.install(cl)) HookEnv.info("Google integrations ready in systemui");
+            });
         break;
       case "com.android.launcher":
-        run("launcher", () -> LauncherHooks.install(cl));
-        HookEnv.info("Google integrations ready in launcher");
+        if (cts || corner)
+          run(
+              "launcher",
+              () -> {
+                if (LauncherHooks.install(cl)) HookEnv.info("Google integrations ready in launcher");
+              });
         break;
       case ContextualSearchHooks.GSA:
-        run("Google app", () -> GoogleAppSpoof.install(cl));
-        HookEnv.info("Google integrations ready in google");
+        if (cts) {
+          run("Google app", () -> GoogleAppSpoof.install(cl));
+          HookEnv.info("Google integrations ready in google");
+        }
         break;
       default:
     }

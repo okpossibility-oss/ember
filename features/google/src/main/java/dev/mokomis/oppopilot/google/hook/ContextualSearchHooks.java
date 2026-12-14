@@ -23,6 +23,13 @@ final class ContextualSearchHooks {
   private static int configId;
 
   static void install(ClassLoader cl) throws Exception {
+    HookEnv.hookContextualSearchFeature(
+        cl,
+        "com.android.server.pm.PackageManagerService",
+        "com.android.server.pm.PackageManagerService$IPackageManagerImpl",
+        "com.android.server.pm.ComputerEngine",
+        "android.app.ApplicationPackageManager");
+
     configId =
         cl.loadClass("com.android.internal.R$string")
             .getField("config_defaultContextualSearchPackageName")
@@ -40,31 +47,36 @@ final class ContextualSearchHooks {
           });
 
     Class<?> csms = cl.loadClass("com.android.server.contextualsearch.ContextualSearchManagerService");
-    List<Method> names = HookEnv.methods(csms, "getContextualSearchPackageName");
-    if (names.isEmpty()) HookEnv.info("getContextualSearchPackageName not found");
-    for (Method m : names)
-      HookEnv.hook(m, chain -> HookEnv.on(GoogleSettings.CTS) ? GSA : chain.proceed());
+    List<Class<?>> targets = new ArrayList<>();
+    targets.add(csms);
+    targets.addAll(Arrays.asList(csms.getDeclaredClasses()));
 
-    // Android 16: enforcePermission(String). Android 17 adds enforceForegroundApp(String).
-    for (String name : new String[] {"enforcePermission", "enforceForegroundApp"})
-      for (Method m : HookEnv.methods(csms, name))
-        HookEnv.hook(
-            m,
-            chain ->
-                HookEnv.on(GoogleSettings.CTS) && trustedCaller() ? null : chain.proceed());
-
-    Class<?> stub =
-        HookEnv.optionalClass(
-            cl, "com.android.server.contextualsearch.ContextualSearchManagerService$ContextualSearchManagerStub");
-    if (stub != null)
-      for (Method m : stub.getDeclaredMethods())
-        if (m.getName().equals("startContextualSearch"))
+    for (Class<?> target : targets) {
+      for (Method m : target.getDeclaredMethods()) {
+        String name = m.getName();
+        if (name.equals("getContextualSearchPackageName")) {
+          HookEnv.hook(m, chain -> HookEnv.on(GoogleSettings.CTS) ? GSA : chain.proceed());
+        } else if (name.equals("enforcePermission") || name.equals("enforceForegroundApp")) {
+          HookEnv.hook(
+              m,
+              chain ->
+                  HookEnv.on(GoogleSettings.CTS) && trustedCaller() ? null : chain.proceed());
+        } else if (name.equals("startContextualSearch")) {
           HookEnv.hook(
               m,
               chain -> {
+                if (!HookEnv.on(GoogleSettings.CTS) || !trustedCaller()) return chain.proceed();
                 HookEnv.info("contextual search requested by uid " + Binder.getCallingUid());
-                return chain.proceed();
+                long token = Binder.clearCallingIdentity();
+                try {
+                  return chain.proceed();
+                } finally {
+                  Binder.restoreCallingIdentity(token);
+                }
               });
+        }
+      }
+    }
   }
 
   private static boolean trustedCaller() {

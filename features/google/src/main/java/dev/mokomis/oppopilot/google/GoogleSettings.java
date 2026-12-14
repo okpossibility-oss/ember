@@ -26,6 +26,9 @@ public final class GoogleSettings {
   /** Wait between the long-press and opening the search, in ms. */
   public static final String DELAY = PREFIX + "delay";
 
+  /** Bottom-left / bottom-right corner inward swipe opens the default digital assistant. */
+  public static final String CORNER_ASSIST = PREFIX + "cornerassist";
+
   /** "Hey Google": hotword permissions and keeping Google as the voice service. */
   public static final String HOTWORD = PREFIX + "hotword";
 
@@ -41,10 +44,11 @@ public final class GoogleSettings {
   /** Every key, in the order the page and the status output use. */
   public static final List<String> KEYS =
       Collections.unmodifiableList(
-          Arrays.asList(CTS, HOLD, DELAY, HOTWORD, POWER_KEY, GUARD));
+          Arrays.asList(CTS, HOLD, DELAY, CORNER_ASSIST, HOTWORD, POWER_KEY, GUARD));
 
   public static boolean isSwitch(String key) {
     return key.equals(CTS)
+        || key.equals(CORNER_ASSIST)
         || key.equals(HOTWORD)
         || key.equals(POWER_KEY)
         || key.equals(GUARD);
@@ -107,6 +111,7 @@ public final class GoogleSettings {
     out.put(CTS, 1);
     out.put(HOLD, 500);
     out.put(DELAY, 250);
+    out.put(CORNER_ASSIST, 0);
     out.put(HOTWORD, 1);
     out.put(POWER_KEY, 1);
     out.put(GUARD, 1);

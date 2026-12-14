@@ -36,7 +36,7 @@ public final class GoogleRepository {
 
   /** The switches that replace a Breeno function; Breeno is off while any of them is on. */
   static final String[] REPLACES_BREENO = {
-    GoogleSettings.CTS, GoogleSettings.HOTWORD, GoogleSettings.POWER_KEY
+    GoogleSettings.CTS, GoogleSettings.CORNER_ASSIST, GoogleSettings.HOTWORD, GoogleSettings.POWER_KEY
   };
 
   /**
@@ -319,6 +319,8 @@ public final class GoogleRepository {
         .append("setprop \"$K\" \"$V\"\n")
         .append("[ \"$(getprop \"$K\")\" = \"$V\" ] || { setprop \"$K\" \"$old\"; fail 'The")
         .append(" setting did not save; nothing was changed.'; }\n");
+    if (key.equals(GoogleSettings.CTS)) script.append(secureToggle("circle_to_search_enable_navi", "circle-navi.original", value == 1));
+    if (key.equals(GoogleSettings.CORNER_ASSIST)) script.append(secureToggle("circle_to_search_corner_assist_enable_navi", "corner-assist.original", value == 1));
     if (key.equals(GoogleSettings.HOTWORD)) script.append(voiceService(value == 1));
     if (key.equals(GoogleSettings.POWER_KEY)) script.append(powerWakeup(value == 1));
     if (key.equals(GoogleSettings.CTS) || key.equals(GoogleSettings.HOTWORD))
@@ -357,6 +359,10 @@ public final class GoogleRepository {
           .append(v)
           .append(" ] || { undo; fail 'A setting did not save; all were put back.'; }\n");
     }
+    Integer cts = values.get(GoogleSettings.CTS);
+    if (cts != null) script.append(secureToggle("circle_to_search_enable_navi", "circle-navi.original", cts == 1));
+    Integer corner = values.get(GoogleSettings.CORNER_ASSIST);
+    if (corner != null) script.append(secureToggle("circle_to_search_corner_assist_enable_navi", "corner-assist.original", corner == 1));
     Integer hotword = values.get(GoogleSettings.HOTWORD);
     if (hotword != null) script.append(voiceService(hotword == 1));
     Integer power = values.get(GoogleSettings.POWER_KEY);
@@ -379,6 +385,8 @@ public final class GoogleRepository {
           .append(key)
           .append("'\n");
     script
+        .append(secureToggle("circle_to_search_enable_navi", "circle-navi.original", false))
+        .append(secureToggle("circle_to_search_corner_assist_enable_navi", "corner-assist.original", false))
         .append(voiceService(false))
         .append(powerWakeup(false))
         .append(breeno(null).enableScript(false))
@@ -444,6 +452,29 @@ public final class GoogleRepository {
                 + " case \"$o\" in ''|null) settings delete secure speech_assist_power_wakeup"
                 + " >/dev/null ;; *[!0-9]*) ;; *) settings put secure speech_assist_power_wakeup"
                 + " \"$o\" ;; esac\n"
+                + " rm -f " + keep + "\n"
+                + "fi\n");
+  }
+
+  /**
+   * Keeps a ColorOS Secure navigation switch enabled while the corresponding Ember toggle is on,
+   * preserving and restoring its original value when turned off.
+   */
+  private static String secureToggle(String setting, String backupName, boolean on) {
+    String get = "settings get secure " + setting;
+    String keep = STATE + "/" + backupName;
+    return "mkdir -p " + STATE + "\nchmod 700 " + STATE + "\n"
+        + (on
+            ? "cur=$(" + get + ")\n"
+                + "if [ \"$cur\" != 1 ]; then\n"
+                + " [ -f " + keep + " ] || printf '%s' \"$cur\" > " + keep + "\n"
+                + " settings put secure " + setting + " 1 >/dev/null 2>&1 || true\n"
+                + "fi\n"
+            : "if [ -f " + keep + " ]; then\n"
+                + " o=$(cat " + keep + ")\n"
+                + " case \"$o\" in ''|null) settings delete secure " + setting
+                + " >/dev/null 2>&1 || true ;; *[!0-9]*) ;; *) settings put secure " + setting
+                + " \"$o\" >/dev/null 2>&1 || true ;; esac\n"
                 + " rm -f " + keep + "\n"
                 + "fi\n");
   }
@@ -579,9 +610,9 @@ public final class GoogleRepository {
           "Tick these in Ember's scope in Vector, then do a soft reboot: "
               + String.join(", ", missing)
               + ".");
-    // SystemUI, the launcher and the Google app only load hooks while Circle to Search is on.
+    // SystemUI and the launcher load hooks while Circle to Search or corner-swipe assistant is on.
     List<String> expected =
-        s.on(GoogleSettings.CTS)
+        (s.on(GoogleSettings.CTS) || s.on(GoogleSettings.CORNER_ASSIST))
             ? Arrays.asList("system", "systemui", "launcher")
             : Collections.singletonList("system");
     if (s.ready.containsAll(expected))

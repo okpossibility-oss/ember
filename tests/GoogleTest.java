@@ -34,6 +34,7 @@ public final class GoogleTest {
   public static void main(String[] args) throws Exception {
     // Hooks never act on a value Ember didn't write: unset, garbage or out of range is default.
     check(GoogleSettings.value(GoogleSettings.CTS, null) == 0, "CTS defaults off");
+    check(GoogleSettings.value(GoogleSettings.CORNER_ASSIST, null) == 0, "CORNER_ASSIST defaults off");
     check(GoogleSettings.value(GoogleSettings.CTS, "") == 0, "empty is off");
     check(GoogleSettings.value(GoogleSettings.CTS, "2") == 0, "2 is not a switch value");
     check(GoogleSettings.value(GoogleSettings.HOTWORD, "1;reboot") == 0, "malformed is off");
@@ -118,6 +119,13 @@ public final class GoogleTest {
     check(
         GoogleRepository.hookStatus(ctsNotLoaded).state == CheckResult.State.UNKNOWN,
         "Circle to Search on but SystemUI/launcher not loaded is not MET");
+    GoogleRepository.Status cornerNotLoaded =
+        GoogleRepository.parse(
+            "@@props\n[persist.ember.google.cornerassist]: [1]\n@@log\nGoogle integrations ready in system\n"
+                + String.format(vectorOk, "disabled", fullScope));
+    check(
+        GoogleRepository.hookStatus(cornerNotLoaded).state == CheckResult.State.UNKNOWN,
+        "Corner assist on but SystemUI/launcher not loaded is not MET");
     GoogleRepository.Status noVector = GoogleRepository.parse("@@modules\nerror\n@@scope\n");
     check(
         GoogleRepository.hookStatus(noVector).state == CheckResult.State.UNKNOWN,

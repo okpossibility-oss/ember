@@ -48,7 +48,12 @@ final class SearchTrigger {
       // Android 16: (int). Android 17: (int, ContextualSearchConfig), config nullable.
       Method m = HookEnv.firstMethod(icsm, "startContextualSearch");
       if (m == null) throw new NoSuchMethodException("startContextualSearch");
-      HookEnv.invokeFlexible(m, proxy, entry);
+      long token = Binder.clearCallingIdentity();
+      try {
+        HookEnv.invokeFlexible(m, proxy, entry);
+      } finally {
+        Binder.restoreCallingIdentity(token);
+      }
       return true;
     } catch (Throwable t) {
       HookEnv.error("contextual search service call failed", t.getCause() != null ? t.getCause() : t);
